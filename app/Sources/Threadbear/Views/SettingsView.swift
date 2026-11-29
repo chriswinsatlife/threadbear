@@ -132,6 +132,8 @@ extension SettingsTab {
 /// points of its own accord (macOS 26), so wider than that adds even sides.
 enum SettingsLayout {
     static let sidebarWidth: CGFloat = 215
+    static let paneTitleInset: CGFloat = 15
+    static let headingOutdent: CGFloat = 15
     /// Narrowest it goes: the sidebar and a pane whose rows still fit.
     static let minWidth: CGFloat = 640
     /// What the window opens at: the sidebar and a full-width form.
@@ -893,6 +895,7 @@ struct SettingsSection<Content: View>: View {
                 Text(title)
                 InfoTip("\(about)\n\nAsk your agent to \(ask)")
             }
+            .offset(x: -SettingsLayout.headingOutdent)
         }
     }
 }
