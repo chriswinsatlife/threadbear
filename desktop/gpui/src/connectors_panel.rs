@@ -13,8 +13,9 @@ use crate::activity_panels::{
 };
 use crate::app::Threadbear;
 use crate::highlights::tipped;
+use crate::tips::Tip as _;
 use crate::{call, icons, shell, style};
-use gpui_kit::component::{h_flex, v_flex, Sizable as _};
+use gpui_kit::component::{h_flex, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 // The zoom-aware px (style.rs), in place of GPUI's.
@@ -197,11 +198,7 @@ impl Threadbear {
         service: &ConnectorService,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let (fg, secondary, tertiary) = (
-            style::label_text(cx),
-            style::secondary_text(cx),
-            style::tertiary_label(cx),
-        );
+        let (fg, secondary) = (style::label_text(cx), style::secondary_text(cx));
         let signed_out = service.state == "signed_out";
         let mark = match service.state.as_str() {
             "signed_out" => style::accent(cx),
@@ -209,12 +206,19 @@ impl Threadbear {
             "error" => system_orange(cx),
             _ => secondary.opacity(0.3),
         };
-        let mut words = v_flex()
+        let message = service
+            .message
+            .clone()
+            .filter(|_| service.state != "connected");
+        let words = h_flex()
             .flex_1()
             .min_w_0()
-            .gap(px(2.))
+            .items_baseline()
+            .gap(px(8.))
             .child(
                 text_line(service.title.clone(), 12., fg)
+                    .flex_1()
+                    .min_w_0()
                     .font_weight(if signed_out {
                         FontWeight::MEDIUM
                     } else {
@@ -222,18 +226,16 @@ impl Threadbear {
                     })
                     .truncate(),
             )
-            .child(text_line(rules::state_line(service), 11., secondary));
-        if let Some(message) = service
-            .message
-            .clone()
-            .filter(|_| service.state != "connected")
-        {
-            words = words.child(text_line(message, 11., tertiary).line_clamp(3));
-        }
+            .child(
+                text_line(rules::state_line(service), 11., secondary)
+                    .flex_none()
+                    .truncate(),
+            );
         let group = SharedString::from(format!("connector-{}", service.id));
         let button = rules::button_title(service);
         let mut row = h_flex()
             .id(SharedString::from(format!("connector-row-{}", service.id)))
+            .when_some(message, |s, message| s.tip(message))
             .group(group.clone())
             .items_start()
             .gap(px(8.))

@@ -460,6 +460,16 @@ impl Threadbear {
                     )
                     .child(
                         div()
+                            .min_w_0()
+                            .max_w(relative(0.45))
+                            .truncate()
+                            .text_size(px(style::size::SIDEBAR_PREVIEW))
+                            .line_height(px(16.))
+                            .text_color(p.secondary)
+                            .child(rules::why(job)),
+                    )
+                    .child(
+                        div()
                             .id(ElementId::Name(
                                 format!("librarian-due-{}", job.thread_id).into(),
                             ))
@@ -470,14 +480,6 @@ impl Threadbear {
                             .tip(full)
                             .child(due),
                     ),
-            )
-            .child(
-                div()
-                    .truncate()
-                    .text_size(px(style::size::SIDEBAR_PREVIEW))
-                    .line_height(px(16.))
-                    .text_color(p.secondary)
-                    .child(rules::why(job)),
             )
             .into_any_element()
     }
@@ -530,6 +532,8 @@ impl Threadbear {
         // project's notes has no thread, just the project.
         let mut place = h_flex()
             .min_w_0()
+            .max_w(relative(0.45))
+            .pt(px(1.))
             .items_center()
             .gap(px(4.))
             .text_size(px(style::size::SIDEBAR_PREVIEW))
@@ -593,6 +597,7 @@ impl Threadbear {
                         .line_clamp(2)
                         .child(words),
                 )
+                .child(place)
                 .when_some(when, |s, (ago, full)| {
                     s.child(
                         div()
@@ -607,7 +612,6 @@ impl Threadbear {
                     )
                 }),
         )
-        .child(place)
         .into_any_element()
     }
 

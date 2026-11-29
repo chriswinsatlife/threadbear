@@ -295,10 +295,6 @@ impl Threadbear {
             .into_any_element()
     }
 
-    /// `ProjectCardView`: its icon on a wide tile with its open threads'
-    /// count in the corner, then its title, what its threads are doing and
-    /// the first lines of its state. A click opens its page; its
-    /// menu is the project's.
     fn render_project_card(
         &mut self,
         card: CardView,
@@ -306,31 +302,37 @@ impl Threadbear {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let id = card.project.id.clone();
-        let secondary = style::secondary_text(cx);
         let art = self.render_project_art(&card.project, card.status.open, width, cx);
-        let mut words = v_flex()
-            .gap(px(5.))
+        let words = h_flex()
+            .items_baseline()
+            .gap(px(8.))
             .px(px(2.))
             .child(
                 div()
+                    .flex_1()
+                    .min_w_0()
                     .truncate()
                     .text_size(px(15.))
                     .line_height(px(19.))
                     .font_semibold()
                     .child(card.project.title.clone()),
             )
-            .child(project_status_line(&card.status, card.last_activity_ms, cx));
-        if !card.project.state.is_empty() {
-            words = words.child(
+            .child(
                 div()
-                    .pt(px(2.))
-                    .text_size(px(style::size::LABEL))
-                    .line_height(px(16.))
-                    .text_color(secondary)
-                    .line_clamp(3)
-                    .child(rules::first_lines(&card.project.state)),
+                    .min_w_0()
+                    .flex_shrink(1.)
+                    .overflow_hidden()
+                    .child(project_status_line(&card.status, card.last_activity_ms, cx)),
             );
-        }
+        let card_tip = if card.project.state.is_empty() {
+            format!("Open {}", card.project.title)
+        } else {
+            format!(
+                "Open {}\n{}",
+                card.project.title,
+                rules::first_lines(&card.project.state)
+            )
+        };
         let (open_id, menu_id) = (id.clone(), id.clone());
         crate::highlights::tipped(
             div()
@@ -338,7 +340,7 @@ impl Threadbear {
                 .w(px(width))
                 .flex_none()
                 .cursor_pointer(),
-            format!("Open {}", card.project.title),
+            card_tip,
         )
         .on_click(
             cx.listener(move |this, _: &ClickEvent, _, cx| this.open_project_page(&open_id, cx)),

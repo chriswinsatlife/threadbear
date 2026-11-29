@@ -996,41 +996,39 @@ impl SidePane {
                 .child(icon("globe", 16., p.faint))
                 .into_any_element(),
         };
-        let mut words = v_flex().flex_1().min_w_0().gap(px(3.)).child(
-            h_flex()
-                .items_center()
-                .gap(px(6.))
-                .when_some(dot, |s, c| {
-                    s.child(div().flex_none().size(px(7.)).rounded_full().bg(c))
-                })
-                .child(
-                    div()
-                        .min_w_0()
-                        .line_clamp(2)
-                        .overflow_hidden()
-                        .text_ellipsis()
-                        .text_size(px(style::size::LABEL))
-                        .font_weight(FontWeight::MEDIUM)
-                        .text_color(p.fg)
-                        .child(tab.shown_title()),
-                ),
-        );
-        words = words.child(
-            div()
-                .truncate()
-                .text_size(px(style::size::LABEL))
-                .text_color(p.secondary)
-                .child(tab.host()),
-        );
-        if let (true, Some(action)) = (tab.working(), &tab.action) {
-            words = words.child(
+        let trailing = match (tab.working(), &tab.action) {
+            (true, Some(action)) => action.clone(),
+            _ => tab.host(),
+        };
+        let words = h_flex()
+            .flex_1()
+            .min_w_0()
+            .items_center()
+            .gap(px(6.))
+            .when_some(dot, |s, c| {
+                s.child(div().flex_none().size(px(7.)).rounded_full().bg(c))
+            })
+            .child(
                 div()
+                    .flex_1()
+                    .min_w_0()
+                    .line_clamp(2)
+                    .overflow_hidden()
+                    .text_ellipsis()
+                    .text_size(px(style::size::LABEL))
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(p.fg)
+                    .child(tab.shown_title()),
+            )
+            .child(
+                div()
+                    .min_w_0()
+                    .max_w(relative(0.45))
                     .truncate()
                     .text_size(px(style::size::LABEL))
                     .text_color(p.secondary)
-                    .child(action.clone()),
+                    .child(trailing),
             );
-        }
         let (show_tab, show_thread, show_model) = (tab.clone(), thread.to_owned(), model.clone());
         let show = PushButton::new(
             SharedString::from(format!("browser-show-{}", tab.id())),

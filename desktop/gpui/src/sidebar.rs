@@ -2967,25 +2967,10 @@ impl Threadbear {
             .as_deref()
             .is_some_and(|id| self.remote.runners.iter().any(|r| r.id == id && !r.online));
 
-        // A nested thread's row says where it's up to, not who started it:
-        // the row it hangs from says that.
-        let child = match &nest {
-            Nest::Child { line, question } => Some((line.clone(), *question)),
-            _ => None,
+        let tip = match &nest {
+            Nest::Child { line } => format!("{tip}\n{line}"),
+            _ => format!("{tip}\n{}", t.place()),
         };
-        let byline = if child.is_some() {
-            None
-        } else {
-            rows::byline(t)
-        };
-        let place = t.place();
-        let runner_label = self.runner_label(t);
-        let place_tip_text = if let Some(byline) = &byline {
-            byline.tip.clone()
-        } else {
-            rows::place_tip(t)
-        };
-        let place_id: ElementId = ElementId::Name(format!("place-{id}").into());
         // The hover buttons' room: 24 a button, as the Swift row keeps
         // beside its title, which takes in the 2 between them and leaves a
         // little gap before the first.
@@ -3007,7 +2992,6 @@ impl Threadbear {
                 cx.reduce_motion(),
             ));
 
-        let question_colour = style::needs_you_text(cx);
         // The head of a group: its count after the place, which opens or
         // folds the group ("Threadbear GPUI port · 1 needs you").
         let group_toggle = match &nest {
@@ -3064,79 +3048,11 @@ impl Threadbear {
             }
             _ => None,
         };
-        let second_line = h_flex()
+        let meta_line = h_flex()
+            .flex_none()
             .items_baseline()
             .gap(px(6.))
-            .child(match child {
-                // A nested thread: its question in orange while it waits on
-                // Mike, else where it's up to.
-                Some((line, question)) => div()
-                    .id(place_id)
-                    .min_w_0()
-                    .truncate()
-                    .text_size(px(style::size::SIDEBAR_META + 1.))
-                    .line_height(px(15.))
-                    .text_color(if question { question_colour } else { secondary })
-                    .tip(line.clone())
-                    .child(line)
-                    .into_any_element(),
-                None => h_flex()
-                    .id(place_id)
-                    .min_w_0()
-                    .items_baseline()
-                    .gap(px(4.))
-                    .text_color(secondary)
-                    .tip(place_tip_text)
-                    .when_some(byline.as_ref(), |s, b| {
-                        s.child(
-                            icons::try_symbol(&b.symbol)
-                                .unwrap_or_else(|| icons::symbol("wrench.and.screwdriver"))
-                                .with_size(px(style::size::SIDEBAR_META))
-                                .text_color(secondary)
-                                .flex_none(),
-                        )
-                    })
-                    .child(
-                        div()
-                            .min_w_0()
-                            .truncate()
-                            .text_size(px(style::size::SIDEBAR_META + 1.))
-                            .line_height(px(15.))
-                            .child(place),
-                    )
-                    .into_any_element(),
-            })
             .children(group_toggle)
-            // Its own text after the place, kept whole while a long project
-            // name is cut short, and capped, as a runner's name can be any
-            // length (`CappedWidth(limit: 100)` in ThreadRowView).
-            .when_some(runner_label, |s, runner| {
-                let tip = format!("On {runner}");
-                s.child(
-                    div()
-                        .id(ElementId::Name(format!("runner-{id}").into()))
-                        .flex_none()
-                        .max_w(px(100.))
-                        .truncate()
-                        .ml(px(-2.))
-                        .text_size(px(style::size::SIDEBAR_META + 1.))
-                        .line_height(px(15.))
-                        .text_color(secondary)
-                        .tip(tip)
-                        // A middle dot, as the app's other separators: Allo's bullet is
-                        // much bigger than the system font's (18 Nov).
-                        .child(format!("\u{b7} {runner}")),
-                )
-            })
-            // With the hover buttons up, room for them here as on the title's
-            // line: they're centred on the row, over both lines, so a long
-            // project line ran on under them (Mike, 12 Nov). It's cut short
-            // before them instead.
-            .child(
-                div()
-                    .flex_1()
-                    .min_w(px(if show_buttons { actions_room } else { 6. })),
-            )
             // While a job it left runs on (rows::job_mark), the grey arc a
             // Running row turns beside "1 job", smaller and in the time's grey;
             // its tip says which job. Not the transcript's paw: on this line
@@ -3251,14 +3167,16 @@ impl Threadbear {
             )
             .child(tile)
             .child(
-                v_flex()
+                h_flex()
                     .flex_1()
                     .min_w_0()
-                    .gap(px(if style::compact() { 1. } else { 3. }))
-                    .child(h_flex().child(title_el).when(show_buttons, |s| {
+                    .items_baseline()
+                    .gap(px(6.))
+                    .child(title_el)
+                    .child(meta_line)
+                    .when(show_buttons, |s| {
                         s.child(div().flex_none().w(px(actions_room)).h(px(1.)))
-                    }))
-                    .child(second_line),
+                    }),
             )
             .when_some(buttons, |s, b| {
                 s.child(
@@ -3304,7 +3222,7 @@ impl Threadbear {
             .filter_map(|id| self.threads.get(id).cloned())
             .collect();
         for c in &children {
-            let (line, question) = nested::child_line(c, now);
+            let (line, _) = nested::child_line(c, now);
             // Running's look (a working one shows just its clock, as in the
             // mockup), or Hibernating's for one that's asleep.
             let section = if c.snoozed(now) {
@@ -3312,16 +3230,8 @@ impl Threadbear {
             } else {
                 "running"
             };
-            let row = self.render_row_with(
-                c,
-                section,
-                None,
-                now,
-                clock,
-                p,
-                Nest::Child { line, question },
-                cx,
-            );
+            let row =
+                self.render_row_with(c, section, None, now, clock, p, Nest::Child { line }, cx);
             out.push((c.id.clone(), row));
         }
         if !group.finished.is_empty() {
@@ -3767,8 +3677,9 @@ pub(crate) enum Nest {
         open: bool,
         needs_you: bool,
     },
-    /// One of its threads, indented: its question or where it's up to.
-    Child { line: String, question: bool },
+    Child {
+        line: String,
+    },
 }
 
 /// `abbreviatingHome`: "/Users/mike/dev/x" becomes "~/dev/x", for the row's tooltip.
@@ -4211,14 +4122,7 @@ fn trailing_words(trailing: &rows::Trailing, id: String, p: &Palette) -> AnyElem
 /// `LoadingRows`: grey rows the size of thread rows, gently pulsing, until
 /// the runner's first list has come.
 fn render_loading_rows(p: &Palette) -> impl IntoElement {
-    const WIDTHS: [(f32, f32); 6] = [
-        (170., 90.),
-        (130., 70.),
-        (190., 110.),
-        (150., 80.),
-        (120., 95.),
-        (175., 75.),
-    ];
+    const WIDTHS: [f32; 6] = [170., 130., 190., 150., 120., 175.];
     let color = p.skeleton;
     v_flex()
         .pt(px(10.))
@@ -4229,7 +4133,7 @@ fn render_loading_rows(p: &Palette) -> impl IntoElement {
                 .with_easing(bounce(ease_in_out)),
             |el, delta| el.opacity(1. - delta * 0.5),
         )
-        .children(WIDTHS.into_iter().map(move |(title, place)| {
+        .children(WIDTHS.into_iter().map(move |title| {
             h_flex()
                 .gap(px(10.))
                 .pt(px(8.))
@@ -4237,12 +4141,8 @@ fn render_loading_rows(p: &Palette) -> impl IntoElement {
                 .pl(px(LEADING))
                 .pr(px(TRAILING))
                 .child(div().flex_none().size(px(TILE)).rounded(px(7.)).bg(color))
-                .child(
-                    v_flex()
-                        .gap(px(7.))
-                        .child(div().w(px(title)).h(px(9.)).rounded_full().bg(color))
-                        .child(div().w(px(place)).h(px(7.)).rounded_full().bg(color)),
-                )
+                .items_center()
+                .child(div().w(px(title)).h(px(9.)).rounded_full().bg(color))
         }))
 }
 
@@ -4292,7 +4192,11 @@ fn render_subagent_row(
         parts.join(" · ")
     };
     let (thread_id, sub_id) = (t.id.clone(), sub.id.clone());
-    let shown_tip: SharedString = format!("{tip}. Click to read its transcript.").into();
+    let shown_tip: SharedString = format!(
+        "{tip}. Click to read its transcript.\n{}",
+        rows::subagent_detail(sub)
+    )
+    .into();
     let tooltip_text = shown_tip;
     let hover = p.hover;
     div()
@@ -4330,45 +4234,43 @@ fn render_subagent_row(
                         .child(glyph),
                 )
                 .child(
-                    v_flex()
-                        .flex_1()
-                        .min_w_0()
-                        .gap(px(2.))
-                        .child(
-                            h_flex()
-                                .items_baseline()
-                                .gap(px(6.))
-                                .child(
-                                    div()
-                                        .flex_1()
-                                        .min_w_0()
-                                        .truncate()
-                                        .text_size(px(style::size::SIDEBAR_PREVIEW))
-                                        .line_height(px(16.))
-                                        .text_color(if running { fg } else { secondary })
-                                        .child(rows::subagent_title(sub)),
-                                )
-                                .child(
-                                    div()
-                                        .flex_none()
-                                        .text_size(px(style::size::SIDEBAR_META))
-                                        .line_height(px(16.))
-                                        .text_color(faint)
-                                        .child(rows::subagent_duration(sub, now)),
-                                ),
-                        )
-                        .child(
-                            div()
-                                .truncate()
-                                .text_size(px(style::size::SIDEBAR_META + 1.))
-                                .line_height(px(15.))
-                                .text_color(if sub.status == "failed" {
-                                    failed
-                                } else {
-                                    faint
-                                })
-                                .child(rows::subagent_detail(sub)),
-                        ),
+                    v_flex().flex_1().min_w_0().gap(px(2.)).child(
+                        h_flex()
+                            .items_baseline()
+                            .gap(px(6.))
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .truncate()
+                                    .text_size(px(style::size::SIDEBAR_PREVIEW))
+                                    .line_height(px(16.))
+                                    .text_color(if running { fg } else { secondary })
+                                    .child(rows::subagent_title(sub)),
+                            )
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .max_w(relative(0.5))
+                                    .truncate()
+                                    .text_size(px(style::size::SIDEBAR_META))
+                                    .line_height(px(16.))
+                                    .text_color(if sub.status == "failed" {
+                                        failed
+                                    } else {
+                                        faint
+                                    })
+                                    .child(rows::subagent_detail(sub)),
+                            )
+                            .child(
+                                div()
+                                    .flex_none()
+                                    .text_size(px(style::size::SIDEBAR_META))
+                                    .line_height(px(16.))
+                                    .text_color(faint)
+                                    .child(rows::subagent_duration(sub, now)),
+                            ),
+                    ),
                 ),
         )
 }

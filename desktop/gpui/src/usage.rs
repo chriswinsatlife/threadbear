@@ -1346,9 +1346,11 @@ fn login_row(
                     .id(id("spend-line"))
                     .text_size(px(11.))
                     .line_height(px(14.))
+                    .min_w_0()
+                    .max_w(relative(0.5))
+                    .truncate()
                     .font_features(tabular())
-                    .text_color(p.secondary)
-                    .line_clamp(2),
+                    .text_color(p.secondary),
                 spend.tip.clone(),
                 gpui_kit::Role::GenericContainer,
             )
@@ -1360,10 +1362,12 @@ fn login_row(
             crate::highlights::tipped_as(
                 div()
                     .id(id("why"))
+                    .min_w_0()
+                    .max_w(relative(0.5))
+                    .truncate()
                     .text_size(px(11.))
                     .line_height(px(14.))
-                    .text_color(p.tertiary)
-                    .line_clamp(2),
+                    .text_color(p.tertiary),
                 unknown.tip.clone(),
                 gpui_kit::Role::GenericContainer,
             )
@@ -1374,11 +1378,13 @@ fn login_row(
         login.headline.as_ref().map(|v| {
             let (tone, loud) = tone_colour(v.tone, p);
             div()
+                .min_w_0()
+                .max_w(relative(0.5))
+                .truncate()
                 .text_size(px(11.))
                 .line_height(px(14.))
                 .when(loud, |d| d.font_weight(FontWeight::MEDIUM))
                 .text_color(tone)
-                .line_clamp(2)
                 .child(v.text.clone())
                 .into_any_element()
         })
@@ -1447,14 +1453,8 @@ fn login_row(
             cx.listener(move |this, _: &ClickEvent, _, cx| this.toggle_usage_row(&toggle, cx)),
         )
         .child(ring)
-        .child(
-            v_flex()
-                .flex_1()
-                .min_w_0()
-                .gap(px(1.))
-                .child(who)
-                .children(line),
-        )
+        .child(div().flex_1().min_w_0().child(who))
+        .children(line)
         .children(today)
         .child(icon(
             if open {

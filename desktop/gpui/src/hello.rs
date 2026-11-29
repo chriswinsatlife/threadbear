@@ -852,7 +852,7 @@ impl Threadbear {
             let detail = if busy {
                 "Finish in Terminal and your browser".to_owned()
             } else {
-                "A thread moves to it when one runs low".to_owned()
+                String::new()
             };
             list.push(hello_row(
                 "plus",
@@ -902,7 +902,7 @@ impl Threadbear {
                 shown
             },
             None,
-            "Or pick another as you start a thread".into(),
+            String::new(),
             Some(change),
             cx,
         )];
@@ -1054,7 +1054,7 @@ impl Threadbear {
                 "checkmark",
                 "Review by another lab".into(),
                 Some("Recommended"),
-                "Codex checks Claude's code changes, and the other way round".into(),
+                String::new(),
                 Some(switch),
                 cx,
             ));
@@ -1071,7 +1071,7 @@ impl Threadbear {
                 "moon",
                 "Keep the Mac awake".into(),
                 None,
-                "So a long thread isn't cut off halfway".into(),
+                String::new(),
                 Some(switch),
                 cx,
             ));
@@ -1096,7 +1096,7 @@ impl Threadbear {
             "powerplug",
             "Connectors".into(),
             None,
-            "Notion, Gmail, Sentry and more".into(),
+            String::new(),
             Some(button),
             cx,
         ));
@@ -1191,8 +1191,6 @@ impl Threadbear {
     }
 }
 
-/// A row: the thing's mark, its name with a green tag when it's there, a
-/// line under it, and its control on the right.
 fn hello_row(
     icon: &str,
     title: String,
@@ -1263,21 +1261,18 @@ fn hello_row(
                 .justify_center()
                 .child(mark.with_size(px(14.)).text_color(fg.opacity(0.8))),
         )
-        .child(
-            v_flex()
-                .flex_1()
-                .min_w_0()
-                .gap(px(2.))
-                .child(name)
-                .when(!detail.is_empty(), |c| {
-                    c.child(
-                        div()
-                            .text_size(px(style::size::DETAIL))
-                            .text_color(secondary)
-                            .child(detail),
-                    )
-                }),
-        )
+        .child(div().flex_1().min_w_0().child(name))
+        .when(!detail.is_empty(), |c| {
+            c.child(
+                div()
+                    .min_w_0()
+                    .max_w(relative(0.45))
+                    .truncate()
+                    .text_size(px(style::size::DETAIL))
+                    .text_color(secondary)
+                    .child(detail),
+            )
+        })
         .children(right.map(|r| div().flex_none().child(r)))
         .into_any_element()
 }

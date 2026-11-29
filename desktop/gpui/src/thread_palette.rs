@@ -218,23 +218,21 @@ impl Composer {
                 ),
             )
             .child(
-                v_flex()
+                div()
                     .flex_1()
                     .min_w_0()
-                    .gap(px(2.))
-                    .child(
-                        div()
-                            .truncate()
-                            .text_size(px(size::LABEL + 1.))
-                            .child(title),
-                    )
-                    .child(
-                        div()
-                            .truncate()
-                            .text_size(px(size::LABEL - 1.))
-                            .opacity(0.7)
-                            .child(place),
-                    ),
+                    .truncate()
+                    .text_size(px(size::LABEL + 1.))
+                    .child(title),
+            )
+            .child(
+                div()
+                    .min_w_0()
+                    .max_w(relative(0.4))
+                    .truncate()
+                    .text_size(px(size::LABEL - 1.))
+                    .opacity(0.7)
+                    .child(place),
             )
     }
 

@@ -1015,22 +1015,25 @@ impl Threadbear {
                 h_flex()
                     .items_center()
                     .gap(px(6.))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .text_size(px(13.))
+                            .line_height(px(18.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(cx.theme().foreground)
+                            .child(item.title.clone()),
+                    )
                     .child(status_dot(bar_color))
                     .child(
                         div()
+                            .flex_none()
                             .text_size(px(11.))
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(status_color)
                             .child(status_text),
                     ),
-            )
-            .child(
-                div()
-                    .text_size(px(13.))
-                    .line_height(px(18.))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(cx.theme().foreground)
-                    .child(item.title.clone()),
             );
 
         if let Some(summary) = item.summary.as_ref() {
@@ -1710,12 +1713,24 @@ impl Threadbear {
                 .pb(px(18.))
                 .border_b_1()
                 .border_color(cx.theme().border)
-                .child(div().text_size(px(14.)).child(title.to_owned()))
                 .child(
-                    div()
-                        .text_size(px(12.))
-                        .text_color(style::secondary_text(cx))
-                        .child(state.to_owned()),
+                    h_flex()
+                        .items_baseline()
+                        .gap(px(8.))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .text_size(px(14.))
+                                .child(title.to_owned()),
+                        )
+                        .child(
+                            div()
+                                .flex_none()
+                                .text_size(px(12.))
+                                .text_color(style::secondary_text(cx))
+                                .child(state.to_owned()),
+                        ),
                 );
             if let Some(summary) = helper["summary"].as_str() {
                 row = row.child(

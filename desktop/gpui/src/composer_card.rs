@@ -1035,37 +1035,35 @@ impl Composer {
                             }),
                     )
                     .child(
-                        v_flex()
+                        div()
                             .flex_1()
                             .min_w_0()
-                            .child(
-                                div()
-                                    .text_size(px(style::size::BODY))
-                                    .line_height(px(style::size::BODY_LINE))
-                                    .text_color(style::label_text(cx))
-                                    .child(follow_up.clone()),
-                            )
-                            .when(suggested, |s| {
-                                s.child(
-                                    h_flex()
-                                        .mt(px(2.))
-                                        .items_baseline()
-                                        .gap(px(3.))
-                                        .child(
-                                            div()
-                                                .text_size(px(9.))
-                                                .text_color(style::recommended_star(cx))
-                                                .child("★"),
-                                        )
-                                        .child(
-                                            div()
-                                                .text_size(px(style::size::SMALL))
-                                                .text_color(style::secondary_label(cx))
-                                                .child("Recommended"),
-                                        ),
-                                )
-                            }),
+                            .text_size(px(style::size::BODY))
+                            .line_height(px(style::size::BODY_LINE))
+                            .text_color(style::label_text(cx))
+                            .child(follow_up.clone()),
                     )
+                    .when(suggested, |s| {
+                        s.child(
+                            h_flex()
+                                .flex_none()
+                                .h(px(style::size::BODY_LINE))
+                                .items_center()
+                                .gap(px(3.))
+                                .child(
+                                    div()
+                                        .text_size(px(9.))
+                                        .text_color(style::recommended_star(cx))
+                                        .child("★"),
+                                )
+                                .child(
+                                    div()
+                                        .text_size(px(style::size::SMALL))
+                                        .text_color(style::secondary_label(cx))
+                                        .child("Recommended"),
+                                ),
+                        )
+                    })
                     .child(
                         div()
                             .id(("follow-up-explain", index))
@@ -1313,12 +1311,17 @@ impl Composer {
         if card.can_answer(index) {
             return self.render_ask(index, ask, numbered, window, cx);
         }
-        v_flex()
-            .gap(px(4.))
+        h_flex()
+            .items_baseline()
+            .gap(px(8.))
             .p(px(8.))
             .text_color(style::secondary_text(cx))
-            .child(ask.action.clone())
-            .child(small_label("Handled on the task board", cx))
+            .child(div().flex_1().min_w_0().child(ask.action.clone()))
+            .child(
+                div()
+                    .flex_none()
+                    .child(small_label("Handled on the task board", cx)),
+            )
             .into_any_element()
     }
 

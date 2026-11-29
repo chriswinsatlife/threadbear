@@ -549,28 +549,28 @@ impl Threadbear {
                     .bg(status_dot_color(task, cx)),
             )
             .child(
-                v_flex()
+                div()
                     .flex_1()
                     .min_w_0()
-                    .gap(px(1.5))
-                    .child(
-                        div()
-                            .text_size(px(12.5))
-                            .line_height(px(17.))
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(cx.theme().foreground)
-                            .child(task.title.clone()),
-                    )
-                    .when_some(note, |col, note| {
-                        col.child(
-                            div()
-                                .text_size(px(11.5))
-                                .line_height(px(16.))
-                                .text_color(style::secondary_text(cx))
-                                .child(note),
-                        )
-                    }),
+                    .text_size(px(12.5))
+                    .line_height(px(17.))
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(cx.theme().foreground)
+                    .child(task.title.clone()),
             )
+            .when_some(note, |row, note| {
+                row.child(
+                    div()
+                        .min_w_0()
+                        .max_w(relative(0.4))
+                        .pt(px(1.))
+                        .truncate()
+                        .text_size(px(11.5))
+                        .line_height(px(16.))
+                        .text_color(style::secondary_text(cx))
+                        .child(note),
+                )
+            })
             .child(
                 div()
                     .flex_none()

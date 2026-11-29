@@ -256,7 +256,7 @@ impl Threadbear {
                 continue;
             }
             for c in g.children.iter().filter_map(|id| here.get(id.as_str())) {
-                let (line, question) = nested::child_line(c, now);
+                let (line, _) = nested::child_line(c, now);
                 let section = if c.snoozed(now) {
                     "hibernating"
                 } else {
@@ -266,7 +266,7 @@ impl Threadbear {
                     thread: shown(c),
                     section,
                     group: group.to_owned(),
-                    nest: Nest::Child { line, question },
+                    nest: Nest::Child { line },
                 });
             }
         }

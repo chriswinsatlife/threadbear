@@ -634,6 +634,7 @@ impl Threadbear {
         // (`layoutPriority(2)` in the Swift row), up to most of the line.
         let mut place = h_flex()
             .min_w_0()
+            .max_w(relative(0.5))
             .items_center()
             .gap(px(4.))
             .text_size(px(style::size::SIDEBAR_PREVIEW))
@@ -694,6 +695,8 @@ impl Threadbear {
         let note = note.map(|(text, color, tip)| {
             div()
                 .id(ElementId::Name(format!("schedule-note-{id}").into()))
+                .min_w_0()
+                .max_w(relative(0.3))
                 .truncate()
                 .text_size(px(style::size::SIDEBAR_META))
                 .line_height(px(14.))
@@ -742,13 +745,13 @@ impl Threadbear {
             )
             .child(
                 h_flex()
-                    .items_baseline()
+                    .items_center()
                     .gap(px(6.))
                     .child(title)
+                    .child(place)
+                    .children(note)
                     .children(state),
             )
-            .child(place)
-            .children(note)
             .when_some(buttons, |s, b| {
                 s.child(
                     h_flex()

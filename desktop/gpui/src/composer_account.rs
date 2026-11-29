@@ -138,9 +138,6 @@ pub(crate) fn picker(
         .into_any_element()
 }
 
-/// A login (LoginRow): its address, its note and room under it in two lines
-/// at most (red at its limit, orange running out, grey otherwise), and a
-/// tick when it's the one chosen.
 fn login_row(
     item: &LoginItem,
     reset: Option<AnyElement>,
@@ -174,31 +171,29 @@ fn login_row(
         .tip(tip)
         .on_click(move |_, window, cx| action(window, cx))
         .child(
-            v_flex()
+            div()
                 .flex_1()
                 .min_w_0()
-                .gap(px(1.))
-                .child(
-                    div()
-                        .truncate()
-                        .text_size(px(13.))
-                        .line_height(px(style::natural_line(13.)))
-                        .font_weight(FontWeight::MEDIUM)
-                        .text_color(style::label_text(cx))
-                        .child(item.title.clone()),
-                )
-                .when_some(item.subtitle.clone(), |s, subtitle| {
-                    s.child(
-                        div()
-                            .line_clamp(2)
-                            .text_size(px(11.))
-                            .line_height(px(style::natural_line(11.)))
-                            .text_color(subtitle_color)
-                            .child(subtitle),
-                    )
-                })
-                .children(reset),
+                .truncate()
+                .text_size(px(13.))
+                .line_height(px(style::natural_line(13.)))
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(style::label_text(cx))
+                .child(item.title.clone()),
         )
+        .when_some(item.subtitle.clone(), |s, subtitle| {
+            s.child(
+                div()
+                    .min_w_0()
+                    .max_w(relative(0.45))
+                    .truncate()
+                    .text_size(px(11.))
+                    .line_height(px(style::natural_line(11.)))
+                    .text_color(subtitle_color)
+                    .child(subtitle),
+            )
+        })
+        .children(reset)
         // SF's checkmark at 11 pt semibold; kept in its place while unticked,
         // so the rows' words line up.
         .child(
@@ -295,7 +290,7 @@ pub(crate) fn reset_line(
             .into_any_element()
     };
     h_flex()
-        .pt(px(2.))
+        .flex_none()
         .gap(px(6.))
         .items_center()
         .child(

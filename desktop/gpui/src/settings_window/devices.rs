@@ -310,6 +310,7 @@ impl SettingsWindow {
     fn add_section(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let (local_only, secondary) = (self.devices.local_only, style::secondary_text(cx));
         let mut rows: Vec<AnyElement> = Vec::new();
+        let mut footer: Option<AnyElement> = None;
         if local_only {
             rows.push(row_with(
                 div().child("iPhone").into_any_element(),
@@ -319,33 +320,21 @@ impl SettingsWindow {
                     .into_any_element(),
                 cx,
             ));
-            rows.push(row_with(
-                div()
-                    .text_size(px(12.))
-                    .line_height(px(style::natural_line(12.)))
-                    .text_color(secondary)
-                    .child(rules::LOCAL_ONLY_NOTE)
-                    .into_any_element(),
-                div().into_any_element(),
-                cx,
-            ));
+            footer = Some(div().child(rules::LOCAL_ONLY_NOTE).into_any_element());
         } else {
             if self.devices.push_off {
-                let note = h_flex()
-                    .gap(px(8.))
-                    .items_start()
-                    .text_color(secondary)
-                    .child(
-                        div()
-                            .pt(px(1.))
-                            .child(icons::symbol("bell.slash").with_size(px(13.))),
-                    )
-                    .child(div().flex_1().child(rules::PUSH_OFF_NOTE));
-                rows.push(row_with(
-                    note.into_any_element(),
-                    div().into_any_element(),
-                    cx,
-                ));
+                footer = Some(
+                    h_flex()
+                        .gap(px(8.))
+                        .items_start()
+                        .child(
+                            div()
+                                .pt(px(1.))
+                                .child(icons::symbol("bell.slash").with_size(px(12.))),
+                        )
+                        .child(div().flex_1().child(rules::PUSH_OFF_NOTE))
+                        .into_any_element(),
+                );
             }
             let pair = self.busy_button(
                 "settings-pair-phone",
@@ -373,14 +362,29 @@ impl SettingsWindow {
         ));
         let site = self.devices.list.site.clone();
         let about = rules::add_about(local_only, site.as_deref());
-        section(
+        let body = section(
             "settings-devices-add",
             rules::add_title(local_only),
             &about,
             rules::ADD_ASK,
             rows,
             cx,
-        )
+        );
+        match footer {
+            None => body,
+            Some(footer) => v_flex()
+                .gap(px(6.))
+                .child(body)
+                .child(
+                    div()
+                        .px(px(super::ROW_INSET))
+                        .text_size(px(12.))
+                        .line_height(px(style::natural_line(12.)))
+                        .text_color(secondary)
+                        .child(footer),
+                )
+                .into_any_element(),
+        }
     }
 
     /// "Paired": each phone and browser, with Revoke.
@@ -403,6 +407,7 @@ impl SettingsWindow {
             let label = h_flex()
                 .gap(px(10.))
                 .items_center()
+                .w_full()
                 .min_w_0()
                 .child(
                     div().flex_none().w(px(20.)).flex().justify_center().child(
@@ -411,22 +416,20 @@ impl SettingsWindow {
                             .text_color(secondary),
                     ),
                 )
+                .child(div().flex_1().min_w_0().truncate().child(device.title()))
                 .child(
-                    v_flex()
+                    div()
                         .min_w_0()
-                        .gap(px(2.))
-                        .child(div().child(device.title()))
-                        .child(
-                            div()
-                                .text_size(px(12.))
-                                .line_height(px(style::natural_line(12.)))
-                                .text_color(if expired {
-                                    crate::activity_panels::system_orange(cx)
-                                } else {
-                                    secondary
-                                })
-                                .child(device.detail(&now)),
-                        ),
+                        .max_w(relative(0.5))
+                        .truncate()
+                        .text_size(px(12.))
+                        .line_height(px(style::natural_line(12.)))
+                        .text_color(if expired {
+                            crate::activity_panels::system_orange(cx)
+                        } else {
+                            secondary
+                        })
+                        .child(device.detail(&now)),
                 );
             let id = device.id.clone();
             let revoke = PushButton::new(

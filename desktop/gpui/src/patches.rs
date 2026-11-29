@@ -10,6 +10,7 @@ use crate::highlights::{
 };
 use crate::spinner::Spinner;
 use crate::style;
+use crate::tips::Tip as _;
 use gpui_kit::component::{h_flex, v_flex, ActiveTheme as _, Sizable as _, StyledExt as _};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
@@ -100,35 +101,36 @@ pub(crate) fn tool_card(
                 .p(px(12.))
                 .cursor_pointer()
                 .child(
-                    v_flex()
-                        .gap(px(6.))
+                    h_flex()
+                        .gap(px(8.))
+                        .items_center()
+                        .child(icon(&symbol, 13., p.secondary))
                         .child(
-                            h_flex()
-                                .gap(px(8.))
-                                .items_center()
-                                .child(icon(&symbol, 13., p.secondary))
-                                .child(
-                                    div()
-                                        .flex_1()
-                                        .min_w_0()
-                                        .truncate()
-                                        .text_size(px(style::size::LABEL))
-                                        .font_semibold()
-                                        .child(title.clone()),
-                                )
-                                .child(icon("chevron.right", 10., p.faint)),
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .truncate()
+                                .text_size(px(style::size::LABEL))
+                                .font_semibold()
+                                .child(title.clone()),
                         )
-                        .when_some(text, |s, t| {
+                        .when_some(text.clone(), |s, t| {
                             s.child(
                                 div()
+                                    .min_w_0()
+                                    .max_w(relative(0.5))
+                                    .truncate()
                                     .text_size(px(style::size::DETAIL))
-                                    .line_height(px(16.))
                                     .text_color(p.secondary)
                                     .child(t),
                             )
-                        }),
+                        })
+                        .child(icon("chevron.right", 10., p.faint)),
                 ),
-            format!("Open {title}"),
+            match text {
+                Some(t) => format!("Open {title}\n{t}"),
+                None => format!("Open {title}"),
+            },
         )
         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
             this.choose_section(&thread_id.clone(), &panel_id.clone(), cx)
@@ -667,7 +669,6 @@ impl SidePane {
         // line too, so the tone isn't told by the icon's colour alone.
         .trailing_symbol(item.own_icon().and(item.tone_symbol()))
         .detail(item.detail.clone())
-        .detail_lines(2)
         .switch(self.row_switch(&thread.id, panel_id, item, index));
         let (path, url, title) = (item.path.clone(), item.url.clone(), item.title.clone());
         let thread2 = thread.clone();
@@ -836,25 +837,29 @@ impl SidePane {
             .icon
             .clone()
             .unwrap_or_else(|| "square.dashed".to_owned());
-        let mut row = v_flex().gap(px(4.)).child(
-            h_flex()
-                .gap(px(6.))
-                .items_center()
-                .child(icon(&symbol, 11., p.secondary))
-                .child(
-                    div()
-                        .text_size(px(style::size::LABEL))
-                        .font_weight(FontWeight::MEDIUM)
-                        .child(patch.id.clone()),
-                )
-                .child(
-                    div()
-                        .text_size(px(style::size::SMALL))
-                        .text_color(p.faint)
-                        .child(words::source_name(&patch.source).to_owned()),
-                ),
-        );
-        if patch.untrusted.is_some() {
+        let header = h_flex()
+            .gap(px(6.))
+            .items_center()
+            .child(icon(&symbol, 11., p.secondary))
+            .child(
+                div()
+                    .flex_none()
+                    .text_size(px(style::size::LABEL))
+                    .font_weight(FontWeight::MEDIUM)
+                    .child(patch.id.clone()),
+            )
+            .child(
+                div()
+                    .flex_none()
+                    .text_size(px(style::size::SMALL))
+                    .text_color(p.faint)
+                    .child(words::source_name(&patch.source).to_owned()),
+            );
+        if patch.untrusted.is_none() {
+            return self.trusted_patch_row(patch, gives, header, thread, p, cx);
+        }
+        let mut row = v_flex().gap(px(4.)).child(header);
+        {
             let trusting = patch
                 .file
                 .as_deref()
@@ -938,39 +943,6 @@ impl SidePane {
                         .child(grant.clone()),
                 );
             }
-        } else if let Some(error) = &patch.error {
-            row = row.child(
-                div()
-                    .text_size(px(style::size::DETAIL))
-                    .text_color(p.failed)
-                    .child(error.clone()),
-            );
-        } else {
-            if !gives.is_empty() {
-                row = row.child(
-                    div()
-                        .text_size(px(style::size::DETAIL))
-                        .text_color(p.secondary)
-                        .child(gives),
-                );
-            }
-            if let Some(error) = &patch.live_error {
-                row = row.child(
-                    div()
-                        .text_size(px(style::size::DETAIL))
-                        .text_color(p.failed)
-                        .child(error.clone()),
-                );
-            }
-            // Why threads in Ask and Auto ask before every edit.
-            if let Some(why) = &patch.edits_ask {
-                row = row.child(
-                    div()
-                        .text_size(px(style::size::DETAIL))
-                        .text_color(p.needs_you)
-                        .child(why.clone()),
-                );
-            }
         }
         if let Some(matched) = patch.matched.as_ref().filter(|m| !m.is_empty()) {
             let names: Vec<String> = matched
@@ -1007,6 +979,75 @@ impl SidePane {
             );
         }
         row.into_any_element()
+    }
+
+    fn trusted_patch_row(
+        &mut self,
+        patch: &PatchInfo,
+        gives: String,
+        header: Div,
+        thread: &ThreadSummary,
+        p: Palette,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let mut tip: Vec<String> = Vec::new();
+        let status = if let Some(error) = &patch.error {
+            Some((error.clone(), p.failed))
+        } else {
+            if !gives.is_empty() {
+                tip.push(gives);
+            }
+            patch
+                .live_error
+                .clone()
+                .map(|e| (e, p.failed))
+                .or_else(|| patch.edits_ask.clone().map(|w| (w, p.needs_you)))
+        };
+        if let Some(matched) = patch.matched.as_ref().filter(|m| !m.is_empty()) {
+            let names: Vec<String> = matched
+                .iter()
+                .map(|m| core::last_component(m).to_owned())
+                .collect();
+            tip.push(format!("Here for {}", names.join(", ")));
+        }
+        if let Some((words, _)) = &status {
+            tip.push(words.clone());
+        }
+        let mut row = header.child(div().flex_1());
+        if let Some((words, colour)) = status {
+            row = row.child(
+                div()
+                    .min_w_0()
+                    .truncate()
+                    .text_size(px(style::size::DETAIL))
+                    .text_color(colour)
+                    .child(words),
+            );
+        }
+        if let Some(file) = &patch.file {
+            row = row.child(
+                div()
+                    .min_w_0()
+                    .max_w(relative(0.5))
+                    .child(self.patch_file_line(file, None, thread, p, cx)),
+            );
+        } else if let Some(folder) = patch.folder.as_ref().filter(|_| patch.project_id.is_some()) {
+            row = row.child(
+                div()
+                    .min_w_0()
+                    .max_w(relative(0.5))
+                    .text_size(px(style::size::SMALL))
+                    .text_color(p.faint)
+                    .truncate()
+                    .child(abbreviate_home(folder)),
+            );
+        }
+        let row = row.id(SharedString::from(format!("patch-row-{}", patch.id)));
+        if tip.is_empty() {
+            row.into_any_element()
+        } else {
+            row.tip(tip.join("\n")).into_any_element()
+        }
     }
 
     fn patch_file_line(

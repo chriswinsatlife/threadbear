@@ -806,6 +806,7 @@ impl Composer {
                         Some(IconName::Image),
                         "Attach images or Markdown…",
                         None,
+                        None,
                         false,
                         window,
                         cx,
@@ -825,6 +826,7 @@ impl Composer {
                             Some(IconName::Folder),
                             &abbreviate_home(folder),
                             subtitle.as_deref(),
+                            None,
                             *folder == current,
                             window,
                             cx,
@@ -842,6 +844,7 @@ impl Composer {
                             "folder-choose",
                             Some(IconName::FolderOpen),
                             "Choose…",
+                            None,
                             None,
                             false,
                             window,
@@ -861,6 +864,7 @@ impl Composer {
                             "schedule",
                             Some(IconName::Clock),
                             "Schedule…",
+                            None,
                             None,
                             false,
                             window,
@@ -957,6 +961,7 @@ impl Composer {
                             m,
                             Some(permission_icon(m)),
                             permission_title(m),
+                            None,
                             Some(permission_help(m)),
                             m == mode,
                             window,
@@ -1765,7 +1770,8 @@ fn menu_row(
     id: impl Into<ElementId>,
     icon: Option<IconName>,
     title: &str,
-    subtitle: Option<&str>,
+    trailing: Option<&str>,
+    help: Option<&str>,
     checked: bool,
     window: &mut Window,
     cx: &mut App,
@@ -1778,21 +1784,17 @@ fn menu_row(
         .role(Role::MenuItem)
         .aria_label(title.to_owned())
         .on_click(move |_, window, cx| action(window, cx))
-        .child(
-            v_flex()
-                .flex_1()
-                .min_w_0()
-                .child(div().truncate().child(title.to_owned()))
-                .when_some(subtitle, |s, subtitle| {
-                    s.child(
-                        div()
-                            .text_size(gpui_kit::px(11.))
-                            .text_color(cx.theme().muted_foreground)
-                            .line_clamp(2)
-                            .child(subtitle.to_owned()),
-                    )
-                }),
-        )
+        .when_some(help, |s, help| s.tip(help.to_owned()))
+        .child(div().flex_1().min_w_0().truncate().child(title.to_owned()))
+        .when_some(trailing, |s, trailing| {
+            s.child(
+                div()
+                    .flex_none()
+                    .text_size(gpui_kit::px(11.))
+                    .text_color(cx.theme().muted_foreground)
+                    .child(trailing.to_owned()),
+            )
+        })
         .when(checked, |s| s.child(style::menu::tick(cx)))
 }
 
@@ -2621,9 +2623,6 @@ impl ModelPickerView {
     }
 }
 
-/// A row of the opened Login list (LoginRow, with the room as a bar): a
-/// tick in its own column, the name and its usage line, then a small bar and
-/// the room left, orange under a quarter and red at its limit.
 fn pool_login_row(
     row: threadbear_core::login_picker::PoolLoginRow,
     reset: Option<AnyElement>,
@@ -2658,6 +2657,7 @@ fn pool_login_row(
             s.hover(|s| s.bg(style::primary_opacity(cx, 0.06)))
         })
         .on_click(move |_, window, cx| action(window, cx))
+        .when_some(row.subtitle, |s, sub| s.tip(sub))
         .child(
             div().flex_none().w(px(12.)).child(
                 Icon::from(IconName::Check)
@@ -2667,28 +2667,16 @@ fn pool_login_row(
             ),
         )
         .child(
-            v_flex()
+            div()
                 .flex_1()
                 .min_w_0()
-                .child(
-                    div()
-                        .truncate()
-                        .text_size(px(12.5))
-                        .font_weight(FontWeight::MEDIUM)
-                        .text_color(style::label_text(cx))
-                        .child(row.title.clone()),
-                )
-                .when_some(row.subtitle, |s, sub| {
-                    s.child(
-                        div()
-                            .truncate()
-                            .text_size(px(11.))
-                            .text_color(style::secondary_label(cx))
-                            .child(sub),
-                    )
-                })
-                .children(reset),
+                .truncate()
+                .text_size(px(12.5))
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(style::label_text(cx))
+                .child(row.title.clone()),
         )
+        .children(reset)
         .when_some(fill, |s, fill| {
             s.child(
                 div()
@@ -2927,25 +2915,17 @@ fn model_row(
                         .text_color(if selected { fg } else { secondary }),
                 ),
         )
+        .when_some(row.subtitle.clone().filter(|s| !s.is_empty()), |s, sub| {
+            s.tip(sub)
+        })
         .child(
-            v_flex()
+            div()
                 .flex_1()
                 .min_w_0()
-                .child(
-                    div()
-                        .text_size(px(13.))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .child(row.title.clone()),
-                )
-                .when_some(row.subtitle.clone().filter(|s| !s.is_empty()), |s, sub| {
-                    s.child(
-                        div()
-                            .text_size(px(11.5))
-                            .text_color(cx.theme().muted_foreground)
-                            .truncate()
-                            .child(sub),
-                    )
-                }),
+                .truncate()
+                .text_size(px(13.))
+                .font_weight(FontWeight::SEMIBOLD)
+                .child(row.title.clone()),
         )
         .when(row.is_default || selected, |s| {
             s.child(

@@ -1119,11 +1119,23 @@ impl Threadbear {
             vec![text_line(rules::swift_changes_line(changes.len()), 12., fg).into_any_element()];
         for c in changes {
             let commit = c.commit.clone();
-            let mut row = v_flex()
-                .gap(px(3.))
-                .pt(px(2.))
-                .child(text_line(c.subject.clone(), 12., fg).line_clamp(2))
-                .child(text_line(rules::swift_change_detail(c), 11., secondary).truncate());
+            let mut row = v_flex().gap(px(3.)).pt(px(2.)).child(
+                h_flex()
+                    .items_start()
+                    .gap(px(8.))
+                    .child(
+                        text_line(c.subject.clone(), 12., fg)
+                            .flex_1()
+                            .min_w_0()
+                            .line_clamp(2),
+                    )
+                    .child(
+                        text_line(rules::swift_change_detail(c), 11., secondary)
+                            .min_w_0()
+                            .max_w(relative(0.4))
+                            .truncate(),
+                    ),
+            );
             if let Some(id) = c.thread_id.clone() {
                 let title = format!("Being rebuilt in {}", self.thread_title(&id));
                 row = row.child(text_button(
@@ -1196,11 +1208,7 @@ impl Threadbear {
     /// doing, what a held one lacks, and whether updates install by
     /// themselves, with Go back for a kept version.
     fn render_cli_row(&mut self, cli: &CliStatus, cx: &mut Context<Self>) -> AnyElement {
-        let (fg, secondary, tertiary) = (
-            style::label_text(cx),
-            style::secondary_text(cx),
-            style::tertiary_label(cx),
-        );
+        let (fg, secondary) = (style::label_text(cx), style::secondary_text(cx));
         let provider = cli.provider.clone();
         let updating = self
             .updates_panel
@@ -1222,7 +1230,42 @@ impl Threadbear {
         .flex_1()
         .min_w_0()
         .when(title.is_some(), |s| s.mt(px(2.)));
+        let mut notes: Vec<String> = Vec::new();
+        if let Some(missing) = cli
+            .hold
+            .as_ref()
+            .map(|h| &h.missing)
+            .filter(|m| !m.is_empty())
+        {
+            notes.push(format!("Missing: {}", missing.join(", ")));
+        }
+        if let Some(managed) = rules::managed_line(cli) {
+            notes.push(managed.to_string());
+        }
+        let status = if notes.is_empty() {
+            status.into_any_element()
+        } else {
+            crate::highlights::tipped_as(
+                div()
+                    .id(SharedString::from(format!("updates-status-{provider}")))
+                    .flex_1()
+                    .min_w_0(),
+                notes.join("\n"),
+                gpui_kit::Role::GenericContainer,
+            )
+            .child(status)
+            .into_any_element()
+        };
         let mut top = h_flex().items_start().gap(px(6.)).child(status);
+        if let (true, Some(text)) = (rules::is_updating(cli), rules::banner_text(cli)) {
+            top = top.child(
+                text_line(text, 11., secondary)
+                    .min_w_0()
+                    .max_w(relative(0.4))
+                    .mt(px(2.))
+                    .truncate(),
+            );
+        }
         if let Some(title) = title {
             let tip = if cli.can_update_now {
                 "Ask it to update itself"
@@ -1243,19 +1286,6 @@ impl Threadbear {
             ));
         }
         let mut row = v_flex().gap(px(6.)).child(top);
-        if let (true, Some(text)) = (rules::is_updating(cli), rules::banner_text(cli)) {
-            row = row.child(text_line(text, 11., secondary));
-        }
-        if let Some(missing) = cli
-            .hold
-            .as_ref()
-            .map(|h| &h.missing)
-            .filter(|m| !m.is_empty())
-        {
-            row = row.child(
-                text_line(format!("Missing: {}", missing.join(", ")), 11., tertiary).line_clamp(2),
-            );
-        }
         if let Some(id) = rules::hold_thread(cli) {
             let open = id.to_owned();
             let tip = if rules::is_investigated(cli) {
@@ -1273,9 +1303,6 @@ impl Threadbear {
                 cx,
                 move |t, window, cx| t.open(open.clone(), window, cx),
             ));
-        }
-        if let Some(managed) = rules::managed_line(cli) {
-            row = row.child(text_line(managed, 11., tertiary));
         }
         let mut bottom = h_flex().items_center().gap(px(8.));
         // A menu, not a segmented control: two rows of three buttons were

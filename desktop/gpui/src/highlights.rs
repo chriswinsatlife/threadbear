@@ -1654,7 +1654,6 @@ pub(crate) struct PaneRow {
     pub quiet: bool,
     pub indent: bool,
     pub reserves_icon: bool,
-    pub detail_lines: usize,
     pub tip: Option<String>,
     pub on_click: Option<Rc<dyn Fn(&mut SidePane, &mut Window, &mut Context<SidePane>)>>,
     pub on_menu:
@@ -1697,7 +1696,6 @@ impl PaneRow {
             quiet: false,
             indent: false,
             reserves_icon: false,
-            detail_lines: 1,
             tip: None,
             on_click: None,
             on_menu: None,
@@ -1763,11 +1761,6 @@ impl PaneRow {
         self
     }
 
-    pub(crate) fn detail_lines(mut self, lines: usize) -> Self {
-        self.detail_lines = lines;
-        self
-    }
-
     pub(crate) fn tip(mut self, tip: impl Into<String>) -> Self {
         self.tip = Some(tip.into());
         self
@@ -1814,6 +1807,16 @@ impl PaneRow {
     pub(crate) fn render(self, p: Palette, cx: &mut Context<SidePane>) -> impl IntoElement + use<> {
         let hover = p.hover;
         let label_color = if self.quiet { p.secondary } else { p.fg };
+        let note = self.note.filter(|n| !n.is_empty());
+        let detail = self.detail.filter(|d| !d.is_empty());
+        let tip = if note.is_none() && detail.is_none() {
+            self.tip
+        } else {
+            let mut lines = vec![self.tip.unwrap_or_else(|| self.title.clone())];
+            lines.extend(note);
+            lines.extend(detail.clone());
+            Some(lines.join("\n"))
+        };
         let title_row = h_flex()
             .items_baseline()
             .gap(px(6.))
@@ -1838,6 +1841,18 @@ impl PaneRow {
                     .child(self.title.clone()),
             )
             .child(div().flex_1().min_w(px(4.)))
+            .when_some(detail, |s, detail| {
+                s.child(
+                    div()
+                        .min_w_0()
+                        .max_w(relative(0.5))
+                        .truncate()
+                        .text_size(px(style::size::SMALL))
+                        .line_height(px(style::natural_line(style::size::SMALL)))
+                        .text_color(p.faint)
+                        .child(detail),
+                )
+            })
             .when_some(self.trailing, |s, t| {
                 s.child(
                     div()
@@ -1852,37 +1867,7 @@ impl PaneRow {
                 s.child(icon(&symbol, 11., self.icon_color.unwrap_or(p.secondary)))
             })
             .when_some(self.switch, |s, switch| s.child(row_switch(switch, p, cx)));
-        let body = v_flex()
-            .flex_1()
-            .min_w_0()
-            .gap(px(2.))
-            .child(title_row)
-            .when_some(self.note.filter(|n| !n.is_empty()), |s, note| {
-                s.child(
-                    div()
-                        .text_size(px(style::size::DETAIL))
-                        .line_height(px(style::natural_line(style::size::DETAIL)))
-                        .text_color(p.secondary)
-                        .line_clamp(4)
-                        .overflow_hidden()
-                        .text_ellipsis()
-                        .child(note),
-                )
-            })
-            .when_some(self.detail.filter(|d| !d.is_empty()), |s, detail| {
-                let mut d = div()
-                    .text_size(px(style::size::SMALL))
-                    .line_height(px(style::natural_line(style::size::SMALL)))
-                    .text_color(p.faint);
-                d = if self.detail_lines > 1 {
-                    d.line_clamp(self.detail_lines)
-                        .overflow_hidden()
-                        .text_ellipsis()
-                } else {
-                    d.truncate()
-                };
-                s.child(d.child(detail))
-            });
+        let body = v_flex().flex_1().min_w_0().child(title_row);
         let needs_blank_icon = self.reserves_icon && self.icon.is_none() && self.thumb.is_none();
         // A preview takes the symbol's place, with the words centred beside it.
         let has_thumb = self.thumb.is_some();
@@ -1926,7 +1911,7 @@ impl PaneRow {
             s.hover(move |st| st.bg(hover)).cursor_pointer()
         });
         let mut wrapper = div().id(self.id).px(px(OUTER_INSET)).child(row);
-        if let Some(tip) = self.tip {
+        if let Some(tip) = tip {
             wrapper = wrapper.tip(tip);
         }
         let mut wrapper = wrapper

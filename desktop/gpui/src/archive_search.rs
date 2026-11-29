@@ -430,22 +430,30 @@ impl Threadbear {
                     .min_w_0()
                     .gap(px(if style::compact() { 1. } else { 3. }))
                     .child(
-                        div()
+                        h_flex()
                             .min_w_0()
-                            .truncate()
-                            .text_size(px(style::size::SIDEBAR_TITLE))
-                            .line_height(px(17.))
-                            .text_color(p.fg)
-                            .child(title),
-                    )
-                    .child(
-                        div()
-                            .min_w_0()
-                            .truncate()
-                            .text_size(px(style::size::SIDEBAR_META + 1.))
-                            .line_height(px(15.))
-                            .text_color(p.secondary)
-                            .child(line),
+                            .items_baseline()
+                            .gap(px(6.))
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .truncate()
+                                    .text_size(px(style::size::SIDEBAR_TITLE))
+                                    .line_height(px(17.))
+                                    .text_color(p.fg)
+                                    .child(title),
+                            )
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .max_w(relative(0.45))
+                                    .truncate()
+                                    .text_size(px(style::size::SIDEBAR_META + 1.))
+                                    .line_height(px(15.))
+                                    .text_color(p.secondary)
+                                    .child(line),
+                            ),
                     )
                     .when_some(snippet, |s, snippet| {
                         s.child(

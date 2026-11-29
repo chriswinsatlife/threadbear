@@ -666,6 +666,10 @@ impl SidePane {
             BriefTarget::CoordinatorHome { .. } => format!("Open {project_title}'s coordinator"),
             BriefTarget::Thread { .. } => format!("Open {}", item.title),
         };
+        let tip = match item.note.as_deref() {
+            Some(note) => format!("{tip}\n{note}"),
+            None => tip,
+        };
         let target_click = item.target.clone();
         let menu_thread = match &item.target {
             BriefTarget::Thread { thread_id } => Some(thread_id.clone()),
@@ -700,31 +704,17 @@ impl SidePane {
             .hover(move |s| s.bg(hover_bg))
             .child(dot(dot_color))
             .child(
-                v_flex()
+                div()
                     .flex_1()
                     .min_w_0()
-                    .gap(px(1.5))
-                    .child(
-                        div()
-                            .text_size(px(12.))
-                            .line_height(px(16.))
-                            .font_medium()
-                            .text_color(p.fg)
-                            .line_clamp(2)
-                            .overflow_hidden()
-                            .text_ellipsis()
-                            .child(item.title.clone()),
-                    )
-                    .when_some(item.note.clone(), |col, note| {
-                        col.child(
-                            div()
-                                .text_size(px(11.))
-                                .line_height(px(15.))
-                                .text_color(p.secondary)
-                                .truncate()
-                                .child(note),
-                        )
-                    }),
+                    .text_size(px(12.))
+                    .line_height(px(16.))
+                    .font_medium()
+                    .text_color(p.fg)
+                    .line_clamp(2)
+                    .overflow_hidden()
+                    .text_ellipsis()
+                    .child(item.title.clone()),
             )
             .child(
                 div()

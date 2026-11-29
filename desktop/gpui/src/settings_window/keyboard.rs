@@ -424,21 +424,18 @@ impl SettingsWindow {
         let recorder = &self.keyboard.recorder;
         let listening = recorder.listening(command);
         let secondary = style::secondary_text(cx);
-        let mut title = v_flex()
-            .flex_1()
-            .min_w_0()
-            .gap(px(1.))
-            .child(div().child(command.title()));
+        let title = div().flex_1().min_w_0().child(command.title());
+        let mut line = h_flex().w_full().gap(px(10.)).items_center().child(title);
         if listening && recorder.waiting() {
-            title = title.child(
+            line = line.child(
                 div()
+                    .flex_none()
                     .text_size(px(11.))
                     .line_height(px(style::natural_line(11.)))
                     .text_color(secondary)
                     .child(rules::HINT),
             );
         }
-        let mut line = h_flex().w_full().gap(px(10.)).items_center().child(title);
         if bindings.is_changed(command) && !listening {
             let me = cx.entity().downgrade();
             let tip = rules::reset_tip(command);

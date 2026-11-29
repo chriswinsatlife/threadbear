@@ -489,24 +489,20 @@ impl Threadbear {
                         .text_color(p.fg)
                         .child(recipe.name.clone()),
                 )
-                .child(switch),
-        )
-        .child(
-            h_flex()
-                .items_center()
-                .gap(px(6.))
                 .when_some(dot, |s, c| {
                     s.child(div().flex_none().size(px(7.)).rounded_full().bg(c))
                 })
                 .child(
                     div()
                         .min_w_0()
+                        .max_w(relative(0.5))
                         .truncate()
                         .text_size(px(style::size::SIDEBAR_PREVIEW))
                         .line_height(px(16.))
                         .text_color(p.secondary)
                         .child(status),
-                ),
+                )
+                .child(switch),
         );
         let mut row = v_flex().pt(px(4.)).child(head);
         // Setting up: its thread, to finish it.
@@ -742,9 +738,6 @@ impl Threadbear {
             .into_any_element()
     }
 
-    /// A card: its header with the icon on its edge, its name and tag, what
-    /// it does and how it's been going. A click opens its page; + Add sets it
-    /// up.
     fn render_recipe_card(
         &mut self,
         recipe: Recipe,
@@ -754,7 +747,6 @@ impl Threadbear {
         let id = recipe.id.clone();
         let card_bg = style::card_background(cx);
         let border = style::card_border(cx);
-        let secondary = style::secondary_text(cx);
         let faint = style::faint_text(cx);
         let tag = self.recipe_tag(&recipe, "card", cx);
         let stat = recipe.stat_line();
@@ -769,7 +761,7 @@ impl Threadbear {
                 .border_color(border)
                 .cursor_pointer(),
             ElementId::Name(format!("recipe-card-{id}").into()),
-            format!("Open {}'s page", recipe.name),
+            format!("Open {}'s page\n{}", recipe.name, recipe.description),
             gpui_kit::Role::Button
         )
         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
@@ -808,26 +800,17 @@ impl Threadbear {
                                 .font_semibold()
                                 .child(recipe.name.clone()),
                         )
+                        .child(
+                            div()
+                                .min_w_0()
+                                .max_w(relative(0.45))
+                                .truncate()
+                                .text_size(px(style::size::DETAIL))
+                                .line_height(px(16.))
+                                .text_color(faint)
+                                .child(stat),
+                        )
                         .child(tag),
-                )
-                .child(
-                    div()
-                        .h(px(60.))
-                        .text_size(px(style::size::LABEL))
-                        .line_height(px(19.))
-                        .text_color(secondary)
-                        .line_clamp(3)
-                        .child(recipe.description.clone()),
-                )
-                .child(div().h(px(1.)).w_full().bg(border))
-                .child(
-                    div()
-                        .h(px(16.))
-                        .truncate()
-                        .text_size(px(style::size::DETAIL))
-                        .line_height(px(16.))
-                        .text_color(faint)
-                        .child(stat),
                 ),
         )
         .into_any_element()
@@ -1363,25 +1346,27 @@ impl Threadbear {
         let secondary = style::secondary_text(cx);
         let card_bg = style::card_background(cx);
         let card = |title: String, line: String, symbol: &'static str| {
-            v_flex()
-                .gap(px(4.))
+            h_flex()
+                .gap(px(6.))
+                .items_center()
                 .p(px(14.))
                 .rounded(px(12.))
                 .bg(card_bg)
+                .child(icon(symbol, 13., secondary))
                 .child(
-                    h_flex()
-                        .gap(px(6.))
-                        .items_center()
-                        .child(icon(symbol, 13., secondary))
-                        .child(
-                            div()
-                                .text_size(px(style::size::CARD_TITLE))
-                                .font_semibold()
-                                .child(title),
-                        ),
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .truncate()
+                        .text_size(px(style::size::CARD_TITLE))
+                        .font_semibold()
+                        .child(title),
                 )
                 .child(
                     div()
+                        .min_w_0()
+                        .max_w(relative(0.5))
+                        .truncate()
                         .text_size(px(style::size::LABEL))
                         .line_height(px(18.))
                         .text_color(secondary)

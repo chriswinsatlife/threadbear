@@ -695,7 +695,6 @@ impl Threadbear {
             .into_any_element()
     }
 
-    /// The name, star, build and a chevron, then the state with its dot.
     fn render_runner_header(
         &self,
         r: &RunnerInfo,
@@ -751,20 +750,19 @@ impl Threadbear {
             })
             .with_size(px(11.)),
         );
-        name_line = name_line.child(chevron);
         let dot_color = match state {
             State::Online => system_green(cx).opacity(0.85),
             State::Updating => system_orange(cx),
             State::Offline => secondary.opacity(0.35),
         };
-        // No count of its running threads here: they're listed just below
-        // (one mark, one meaning).
-        let state_line = h_flex()
-            .gap(px(5.))
-            .items_center()
-            .child(dot(dot_color).mt(px(1.)))
-            .child(text_line(rules::state_line(r, now), 11., secondary).truncate());
-        v_flex().gap(px(3.)).child(name_line).child(state_line)
+        name_line
+            .child(dot(dot_color).flex_none())
+            .child(
+                text_line(rules::state_line(r, now), 11., secondary)
+                    .min_w_0()
+                    .truncate(),
+            )
+            .child(chevron)
     }
 
     /// `RunnerDetails`: CPU, memory and disk as bars, then what the machine
@@ -896,17 +894,16 @@ impl Threadbear {
             let step = self.runners_panel.tokens.get(&key).cloned();
             let busy = step.as_ref().is_some_and(Step::busy);
             let (runner, account) = key.clone();
-            let mut head = h_flex().gap(px(8.)).items_center().child(
-                v_flex()
-                    .flex_1()
-                    .min_w_0()
-                    .gap(px(1.))
-                    .child(text_line(a.name(), 11., fg).truncate())
-                    .children(
-                        tokens::status(&a, now, &zone)
-                            .map(|w| text_line(w, 10.5, tertiary).truncate()),
-                    ),
-            );
+            let mut head = h_flex()
+                .gap(px(8.))
+                .items_center()
+                .child(text_line(a.name(), 11., fg).flex_1().min_w_0().truncate())
+                .children(tokens::status(&a, now, &zone).map(|w| {
+                    text_line(w, 10.5, tertiary)
+                        .min_w_0()
+                        .max_w(relative(0.5))
+                        .truncate()
+                }));
             if tokens::can_token(&a) && !matches!(step, Some(Step::Waiting { .. })) {
                 head = head.child(push_button(
                     SharedString::from(format!("runner-token-{}-{}", r.id, a.id)),
@@ -979,8 +976,6 @@ impl Threadbear {
         list.into_any_element()
     }
 
-    /// Use this Mac's Claude logins: the switch, a spinner while a click is
-    /// on its way, then what's there from this Mac.
     fn render_login_share(&self, r: &RunnerInfo, cx: &mut Context<Self>) -> AnyElement {
         let (fg, tertiary) = (style::label_text(cx), style::tertiary_label(cx));
         let row = self.runners_panel.shares.get(&r.id);
@@ -1028,15 +1023,17 @@ impl Threadbear {
             );
         }
         head = head.child(switch);
-        v_flex()
-            .gap(px(2.))
-            .child(head)
-            .children(
-                share::lines(row, going)
-                    .into_iter()
-                    .map(|l| text_line(l, 10.5, tertiary).line_clamp(3)),
-            )
-            .into_any_element()
+        let lines = share::lines(row, going);
+        if lines.is_empty() {
+            return head.into_any_element();
+        }
+        crate::highlights::tipped_as(
+            div().id(SharedString::from(format!("runner-login-share-{}", r.id))),
+            lines.join("\n"),
+            gpui_kit::Role::GenericContainer,
+        )
+        .child(head)
+        .into_any_element()
     }
 
     /// The switch's lines for the dump: its state, then what's under it.

@@ -5,12 +5,12 @@
 // ticks itself off from what the app already knows (threadbear_core::tour's
 // `SetupChecklist`), so there's nothing to mark done by hand. Hide this list
 // puts it away for good, and Help > Finish Setting Up brings it back.
-use crate::activity_panels::{panel_column, text_line};
+use crate::activity_panels::panel_column;
 use crate::app::Threadbear;
 use crate::push_button::PushButton;
 use crate::shell;
 use crate::style::{self, px};
-use gpui_kit::component::{h_flex, v_flex, Sizable as _, StyledExt as _};
+use gpui_kit::component::{h_flex, Sizable as _, StyledExt as _};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::{json, Value};
@@ -216,19 +216,16 @@ impl Threadbear {
     ) -> AnyElement {
         let fg = style::label_text(cx);
         let secondary = style::secondary_text(cx);
-        let mut text = v_flex().gap(px(4.)).min_w_0().flex_1().child(
+        let mut text = h_flex().gap(px(8.)).items_start().min_w_0().flex_1().child(
             div()
+                .flex_1()
+                .min_w_0()
                 .text_size(px(style::size::LABEL))
                 .font_medium()
                 .text_color(if done { secondary } else { fg })
                 .child(item.title()),
         );
         if !done {
-            text = text.child(text_line(
-                item.detail(no_login, self.setup.local_only),
-                style::size::DETAIL,
-                secondary,
-            ));
             let action: Option<AnyElement> = match item {
                 SetupItem::FirstThread if !no_login => Some(PushButton::new("setup-new-thread", "New thread", "A new thread, in your threads folder unless you pick another").render(cx, {
                     let app = cx.entity().downgrade();
@@ -255,8 +252,7 @@ impl Threadbear {
                 }
             };
             if let Some(action) = action {
-                // As wide as its words, as Swift's small button is.
-                text = text.child(h_flex().pt(px(2.)).child(action));
+                text = text.child(h_flex().flex_none().child(action));
             }
         }
         let tick = crate::icons::symbol(if done {
@@ -266,12 +262,22 @@ impl Threadbear {
         })
         .with_size(px(style::size::LABEL))
         .text_color(secondary);
-        h_flex()
+        let row = h_flex()
+            .id(SharedString::from(format!("setup-row-{}", item.title())))
             .items_start()
             .gap(px(10.))
             .child(div().pt(px(1.)).child(tick))
-            .child(text)
+            .child(text);
+        if done {
+            row.into_any_element()
+        } else {
+            crate::highlights::tipped_as(
+                row,
+                item.detail(no_login, self.setup.local_only),
+                gpui_kit::Role::GenericContainer,
+            )
             .into_any_element()
+        }
     }
 
     /// The automation's `setup`, as the Swift command: {"show": bool} opens or

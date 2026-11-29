@@ -9,6 +9,7 @@ use crate::projects::{project_icon, ProjectAction};
 use crate::sidebar::{MenuAction, MenuRow};
 use crate::spinner::Spinner;
 use crate::style::{self, px};
+use crate::tips::Tip as _;
 use crate::{icons, now_ms};
 use gpui_kit::component::input::{Input, Textarea};
 use gpui_kit::component::{h_flex, v_flex, ActiveTheme as _, Sizable as _, StyledExt as _};
@@ -623,8 +624,6 @@ impl Threadbear {
         board.into_any_element()
     }
 
-    /// `TaskCard`: its title, then who, when and the thread working on it. A
-    /// click opens it in Notion; the thread's chip opens the thread.
     fn render_task_card(
         &mut self,
         task: &Task,
@@ -651,7 +650,9 @@ impl Threadbear {
                     .cloned()
             });
         let mut meta = h_flex()
-            .flex_wrap()
+            .flex_shrink(1.)
+            .min_w_0()
+            .max_w(relative(0.45))
             .gap(px(6.))
             .items_center()
             .text_size(px(style::size::SMALL))
@@ -699,10 +700,11 @@ impl Threadbear {
         let url = task.url.clone();
         let (hover, code) = (style::hover_fill(cx), style::code_background(cx));
         crate::highlights::tipped(
-            v_flex()
+            h_flex()
                 .id(("task", n))
                 .w_full()
-                .gap(px(4.))
+                .items_start()
+                .gap(px(6.))
                 .px(px(8.))
                 .py(px(7.))
                 .rounded(px(6.))
@@ -718,6 +720,8 @@ impl Threadbear {
         })
         .child(
             div()
+                .flex_1()
+                .min_w_0()
                 .text_size(px(style::size::DETAIL))
                 .line_height(px(15.))
                 .line_clamp(4)
@@ -962,60 +966,63 @@ impl Threadbear {
         let home = crate::files::home_dir();
         let (faint, secondary) = (style::faint_text(cx), style::secondary_text(cx));
         for (n, (patch, thread)) in found.iter().enumerate() {
-            let mut block = v_flex().gap(px(3.)).child(
-                h_flex()
-                    .gap(px(6.))
-                    .items_center()
-                    .child(
-                        icons::symbol("square.dashed")
-                            .with_size(px(11.))
-                            .text_color(secondary),
-                    )
-                    .child(
-                        div()
-                            .text_size(px(style::size::LABEL))
-                            .line_height(px(16.))
-                            .font_medium()
-                            .child(patch.id.clone()),
-                    )
-                    .child(
-                        div()
-                            .text_size(px(style::size::SMALL))
-                            .line_height(px(14.))
-                            .text_color(faint)
-                            .child(source_name(&patch.source)),
-                    ),
+            let says = gives(
+                &patch.id,
+                &thread.actions(),
+                &thread.panels(),
+                &thread.hooks(),
             );
+            let mut block = h_flex()
+                .id(("patch-block", n))
+                .gap(px(6.))
+                .items_center()
+                .when(patch.error.is_none() && !says.is_empty(), |s| {
+                    s.tip(says.clone())
+                })
+                .child(
+                    icons::symbol("square.dashed")
+                        .with_size(px(11.))
+                        .text_color(secondary),
+                )
+                .child(
+                    div()
+                        .flex_none()
+                        .text_size(px(style::size::LABEL))
+                        .line_height(px(16.))
+                        .font_medium()
+                        .child(patch.id.clone()),
+                )
+                .child(
+                    div()
+                        .flex_none()
+                        .text_size(px(style::size::SMALL))
+                        .line_height(px(14.))
+                        .text_color(faint)
+                        .child(source_name(&patch.source)),
+                )
+                .child(div().flex_1());
             if let Some(error) = &patch.error {
                 block = block.child(
-                    div()
-                        .text_size(px(style::size::DETAIL))
-                        .line_height(px(15.))
-                        .text_color(style::failed(cx))
-                        .child(error.clone()),
-                );
-            } else {
-                let says = gives(
-                    &patch.id,
-                    &thread.actions(),
-                    &thread.panels(),
-                    &thread.hooks(),
-                );
-                if !says.is_empty() {
-                    block = block.child(
+                    crate::highlights::tipped(
                         div()
+                            .id(("patch-error", n))
+                            .min_w_0()
+                            .truncate()
                             .text_size(px(style::size::DETAIL))
                             .line_height(px(15.))
-                            .text_color(secondary)
-                            .child(says),
-                    );
-                }
+                            .text_color(style::failed(cx)),
+                        error.clone(),
+                    )
+                    .child(error.clone()),
+                );
             }
             if patch.file.is_none() && thread.is_remote() {
                 // Another Mac's folder: nothing here to show it in.
                 if let Some(folder) = &patch.folder {
                     block = block.child(
                         div()
+                            .min_w_0()
+                            .truncate()
                             .text_size(px(style::size::SMALL))
                             .line_height(px(14.))
                             .text_color(faint)
@@ -1030,6 +1037,8 @@ impl Threadbear {
                     crate::highlights::tipped(
                         div()
                             .id(("patch-from", n))
+                            .min_w_0()
+                            .truncate()
                             .cursor_pointer()
                             .text_size(px(style::size::SMALL))
                             .line_height(px(14.))
