@@ -48,8 +48,7 @@ struct KeyboardSettings: View {
                 }
             }
             .font(.system(size: 12))
-            .padding(.leading, SettingsLayout.paneTitleInset)
-            .padding(.trailing, 22)
+            .padding(.horizontal, 22)
             .padding(.top, 8)
             .padding(.bottom, 14)
         }
