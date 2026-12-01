@@ -29,11 +29,11 @@ enum OpenGate {
 
     // Seams, so tests see what would open and what was asked without
     // anything opening.
-    static var workspaceOpen: (URL) -> Void = { url in
+    static var openSystemURL: (URL) -> Void = { url in
         guard !underTests else { return }
         NSWorkspace.shared.open(url)
     }
-    static var workspaceOpenWith: (URL, URL) -> Void = { url, app in
+    static var openSystemURLWith: (URL, URL) -> Void = { url, app in
         guard !underTests else { return }
         NSWorkspace.shared.open([url], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
     }
@@ -60,7 +60,7 @@ enum OpenGate {
             refuse("That isn't a web address, so Threadbear didn't open it: \(LinkPolicy.shown(url))")
             return false
         }
-        workspaceOpen(web)
+        openSystemURL(web)
         return true
     }
 
@@ -68,7 +68,7 @@ enum OpenGate {
     @discardableResult
     static func openWeb(_ url: URL, withApplicationAt app: URL) -> Bool {
         guard let web = LinkPolicy.web(url) else { return openWeb(url) }
-        workspaceOpenWith(web, app)
+        openSystemURLWith(web, app)
         return true
     }
 
@@ -79,7 +79,7 @@ enum OpenGate {
     static func openLink(_ url: URL) -> Bool {
         switch LinkPolicy.kind(of: url) {
         case .web(let web):
-            workspaceOpen(web)
+            openSystemURL(web)
             return true
         case .file(let file):
             guard let cleared = clear(file) else { return false }
@@ -111,7 +111,7 @@ enum OpenGate {
             detail: "It isn't a web page: it starts \(name), which acts on what the link says. It's from a thread, so Threadbear asks first.\n\n\(LinkPolicy.shown(url))",
             yes: "Open in \(name)")
         guard ask(question) else { return false }
-        workspaceOpen(url)
+        openSystemURL(url)
         return true
     }
 
@@ -215,11 +215,11 @@ enum OpenGate {
             do {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 try FilePathRefs.forwardingPage(to: url).write(to: page, atomically: true, encoding: .utf8)
-                workspaceOpenWith(page, app)
+                openSystemURLWith(page, app)
                 return
             } catch {}
         }
-        workspaceOpen(URL(fileURLWithPath: url.path))
+        openSystemURL(URL(fileURLWithPath: url.path))
     }
 
     /// `clear` then `open`, for a caller that needn't see between.
@@ -276,7 +276,7 @@ enum OpenGate {
     /// website, its own logs, a script or page it has just written. Never
     /// anything a runner, a page, the backend or an agent gave.
     static func openOwn(_ url: URL) {
-        workspaceOpen(url)
+        openSystemURL(url)
     }
 
     // MARK: Asking

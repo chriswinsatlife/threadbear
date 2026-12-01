@@ -36,7 +36,7 @@ async function until(test: () => Promise<boolean>, label: string): Promise<void>
 }
 async function press(tip: string): Promise<void> { await app.do({ cmd: 'click', review: id, tip }); }
 async function interact(option: string): Promise<void> {
-  await press(`Interact with ${option}. ${option === 'A' ? 'Workspace' : 'Preferences'} here, sealed and offline`);
+  await press(`Interact with ${option}. ${option === 'A' ? 'Dashboard' : 'Preferences'} here, sealed and offline`);
   await until(async () => (await state()).canvas?.playing === 'page' && await js('document.readyState === "complete"'), 'live page loaded');
 }
 async function shot(name: string): Promise<void> {
@@ -55,7 +55,7 @@ const html = (title: string) => `<!doctype html><meta charset="utf-8"><style>
 *{box-sizing:border-box}body{margin:0;padding:36px;background:#181b24;color:#edf1fc;font:18px system-ui}h1{font-size:32px;margin:0 0 20px}nav{display:flex;gap:20px;color:#a5b4cf;margin-bottom:26px}section{border:1px solid #394154;border-radius:16px;padding:26px;max-width:700px;background:#222735}p{line-height:1.6}button{border:0;border-radius:10px;background:#b7e1cd;color:#173a2c;padding:14px 22px;font:600 18px system-ui;cursor:pointer}#status{color:#b7e1cd;font-size:24px;font-weight:600}</style>
 <h1>${title}</h1><nav><span>Overview</span><span>Activity</span><span>Settings</span></nav><section><p>Try the controls without leaving the comparison.</p><p id="status">Alerts are off</p><button onclick="document.getElementById('status').textContent='Alerts are on';this.textContent='Turn alerts off'">Turn alerts on</button></section>`;
 try {
-  const shots = ['Workspace', 'Preferences'].map((title, index) => {
+  const shots = ['Dashboard', 'Preferences'].map((title, index) => {
     const file = path.join(work, `option${index}.html`);
     fs.writeFileSync(file, html(title));
     fs.writeFileSync(path.join(work, 'private.txt'), 'sibling-file-must-not-be-readable');
@@ -74,7 +74,7 @@ try {
   await app.do({ cmd: 'webRuntime', do: 'install', archive, wait: 600 }, 630);
   await app.do({ cmd: 'open', id: thread });
   await sleep(500);
-  const options = shots.map((shot, i) => ({ id: i ? 'B' : 'A', title: i ? 'Preferences' : 'Workspace', image: shot.image, shots: [shot] }));
+  const options = shots.map((shot, i) => ({ id: i ? 'B' : 'A', title: i ? 'Preferences' : 'Dashboard', image: shot.image, shots: [shot] }));
   const review = { id, title: 'Try the options', status: 'pending', revision: 0, draft: { notes: {} }, options };
   await app.do({ cmd: 'mock', method: 'review', params: { threadId: thread, review } });
   await sleep(500);
@@ -134,7 +134,7 @@ for type in [CGEventType.mouseMoved,.leftMouseDown,.leftMouseUp] {
   check((await state()).canvas?.activeCard?.[0] === 1, 'activating B replaces A');
   await interact('A');
   check(await js(`document.getElementById('status').textContent === 'Alerts are off'`), 'reactivating A creates a fresh runtime');
-  await press('Stop A. Workspace');
+  await press('Stop A. Dashboard');
   check(!(await state()).canvas?.playing, 'Stop restores snapshot');
   await interact('A');
   await state({ canvasPan: [-5000, 0] });

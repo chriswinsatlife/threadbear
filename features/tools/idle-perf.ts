@@ -181,7 +181,7 @@ async function measure(label: string) {
   if (mixed) assertMixed(await app.dump());
   if (focus === 'offscreen') assertOffscreen(await app.dump());
   // Nothing polls the app during the interval: even dump forces a draw.
-  // The separate watcher only reads window-server/Workspace state.
+  // The separate watcher only reads WindowServer and AppKit state.
   const finishWatch = await watchWindow();
   let before: Counters, after: Counters, elapsed: number, frames, windowChecks;
   let windowActiveBefore: boolean | null = null;

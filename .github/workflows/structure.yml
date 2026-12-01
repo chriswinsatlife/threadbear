@@ -2,7 +2,7 @@
 # circle, or types and functions that know each other in one across modules
 # (desktop/scripts/structure.mjs says what passes and why). Its own workflow
 # on one standard Mac runner, free for a public repo (runner.yml), so it adds
-# nothing to tb land's quick check: indexing the workspace takes a few
+# nothing to tb land's quick check: indexing the checkout takes a few
 # minutes, too long for every landing.
 #
 # A Mac, as the web runtime's code (desktop/web/src/mac) is only read there,

@@ -256,7 +256,7 @@ even if the Desk client finishes early. Keep child spawns' `process.env` intact.
 
 Shared performance builds invalidate Cargo's owner marker before compiling.
 When a different checkout last built the target, the next build touches the
-workspace and built-in art inputs inside the final lock, so an unchanged
+Cargo package and built-in art inputs inside the final lock, so an unchanged
 checkout cannot reuse the other checkout's binary. The marker returns only
 after Cargo succeeds. A cleanup that cannot yet observe killed work stopping
 keeps the host locked and writes `~/.cache/threadbear-check/perf-cleanup.log`

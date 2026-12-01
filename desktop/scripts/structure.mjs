@@ -10,7 +10,7 @@
 //
 // Needs `deslop-please` (cargo install deslop-please --locked) and
 // rust-analyzer (rustup component add rust-analyzer) on the PATH. The first
-// run indexes the workspace, a few minutes; after that only a change does.
+// run indexes the checkout, a few minutes; after that only a change does.
 // Heavy for the M5: run it on a check host (desktop/scripts/remote.sh).
 //
 // Mike, 24 Nov 2026: the tool's first run found 252 things, and six small

@@ -107,7 +107,7 @@ final class TranscriptLinkTests: XCTestCase {
         XCTAssertEqual(url, URL(string: "https://real.example"))
     }
 
-    func testTextViewOpensLocalFileThroughWorkspace() throws {
+    func testTextViewOpensLocalFileThroughAppKit() throws {
         let text = MarkdownRenderer.render("[Review](</tmp/Review Files/index.html>)").string
         let view = TranscriptTextView()
         view.show(text, width: 500)

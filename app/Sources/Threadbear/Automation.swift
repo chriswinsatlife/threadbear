@@ -97,8 +97,8 @@ enum Automation {
         // A scripted app opens nothing for real: its clicks would start apps
         // and browsers on the Mac running it. What would have opened is kept
         // for `opened`, as the GPUI app's scripted runs keep theirs.
-        OpenGate.workspaceOpen = { url in MainActor.assumeIsolated { opened.append(url.absoluteString) } }
-        OpenGate.workspaceOpenWith = { url, _ in MainActor.assumeIsolated { opened.append(url.absoluteString) } }
+        OpenGate.openSystemURL = { url in MainActor.assumeIsolated { opened.append(url.absoluteString) } }
+        OpenGate.openSystemURLWith = { url, _ in MainActor.assumeIsolated { opened.append(url.absoluteString) } }
         // A draft's Copy too, so a script's copies leave Mike's clipboard be.
         DraftBlockCell.pasteboard = pasteboard
         // And a ```mermaid or ```html box's Copy.

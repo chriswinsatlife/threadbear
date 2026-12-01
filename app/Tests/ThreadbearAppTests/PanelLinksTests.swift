@@ -269,10 +269,10 @@ final class PanelLinksTests: XCTestCase {
     /// they weren't cancelled. (Not a closed port: WebKit stops a link to
     /// port 1 itself, before asking about it.)
     func testTheDashboardOpensOnlyWhatsClickedAndOnePageAClick() async throws {
-        let saved = OpenGate.workspaceOpen
-        defer { OpenGate.workspaceOpen = saved }
+        let saved = OpenGate.openSystemURL
+        defer { OpenGate.openSystemURL = saved }
         var opened: [String] = []
-        OpenGate.workspaceOpen = { opened.append($0.absoluteString) }
+        OpenGate.openSystemURL = { opened.append($0.absoluteString) }
         let site = try Site()
         try await site.start()
         let docs = "http://localhost:\(site.port)/watch"

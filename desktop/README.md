@@ -192,7 +192,7 @@ different modules start knowing each other in one: none of them can then be
 read or changed alone. [deslop-please](https://github.com/deterministic-machines/deslop-please)
 finds them; `scripts/structure-allow.txt` lists the ones there already, and
 `scripts/structure.mjs` says what passes and why. It isn't in `../check.sh`,
-as indexing the workspace takes a few minutes. To run it on a check host:
+as indexing the checkout takes a few minutes. To run it on a check host:
 
 ```bash
 scripts/remote.sh tinker-desk --build -- bash -c 'cd desktop && rustup component add rust-analyzer && node scripts/structure.mjs'

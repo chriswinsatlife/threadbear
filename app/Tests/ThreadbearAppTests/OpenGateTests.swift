@@ -22,10 +22,10 @@ final class OpenGateTests: XCTestCase {
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("tb-open-gate-\(UUID().uuidString)", isDirectory: true)
             .resolvingSymlinksInPath()
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        saved = (OpenGate.workspaceOpen, OpenGate.workspaceOpenWith, OpenGate.ask, OpenGate.refuse, OpenGate.appFor)
+        saved = (OpenGate.openSystemURL, OpenGate.openSystemURLWith, OpenGate.ask, OpenGate.refuse, OpenGate.appFor)
         opened = []; asked = []; refused = []; answer = false
-        OpenGate.workspaceOpen = { [unowned self] in self.opened.append($0) }
-        OpenGate.workspaceOpenWith = { [unowned self] url, _ in self.opened.append(url) }
+        OpenGate.openSystemURL = { [unowned self] in self.opened.append($0) }
+        OpenGate.openSystemURLWith = { [unowned self] url, _ in self.opened.append(url) }
         OpenGate.ask = { [unowned self] in self.asked.append($0); return self.answer }
         OpenGate.refuse = { [unowned self] in self.refused.append($0) }
         // A Tandem here whichever Mac the tests run on.
@@ -46,7 +46,7 @@ final class OpenGateTests: XCTestCase {
     }
 
     override func tearDown() async throws {
-        (OpenGate.workspaceOpen, OpenGate.workspaceOpenWith, OpenGate.ask, OpenGate.refuse, OpenGate.appFor) = saved
+        (OpenGate.openSystemURL, OpenGate.openSystemURLWith, OpenGate.ask, OpenGate.refuse, OpenGate.appFor) = saved
         OpenGate.appBundleId = savedBundleId
         try? FileManager.default.removeItem(at: folder)
     }
