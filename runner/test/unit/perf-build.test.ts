@@ -71,6 +71,6 @@ test('prepare followed by PATH Cargo preserves an unchanged owner warm build', (
   const before = { source: fs.statSync(source).mtimeMs, artifact: fs.statSync(h.artifact).mtimeMs };
   assert.equal(h.build(h.b, {}, true).status, 0);
   assert.equal(h.build(h.b).status, 0);
-  assert.equal(fs.statSync(source).mtimeMs, before.source, 'prelude must not force unchanged workspace inputs dirty');
+  assert.equal(fs.statSync(source).mtimeMs, before.source, 'prelude must not force unchanged Cargo package inputs dirty');
   assert.equal(fs.statSync(h.artifact).mtimeMs, before.artifact, 'Cargo keeps its warm artifact');
 });
