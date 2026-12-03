@@ -32,23 +32,14 @@ export function Pop({ title, icon, lit, children }: { title: string; icon: React
   );
 }
 
-// A menu row that's one of a set: its icon, its words, and a tick on the one
-// in force.
+// A menu row that's one of a set: its icon and its words. The one in force is
+// marked for assistive technology only, with no checkmark.
 export function MenuChoice({ icon, label, note, on, pick }: { icon: ReactNode; label: string; note?: ReactNode; on: boolean; pick: () => void }) {
   return (
     <button className="menu-choice" role="menuitemradio" aria-checked={on} title={label} onClick={pick}>
       {icon}
       <span className="menu-label">{label}</span>
       {note !== undefined ? <span className="menu-note">{note}</span> : null}
-      <span className="menu-tick">{on ? <Tick /> : null}</span>
     </button>
-  );
-}
-
-function Tick() {
-  return (
-    <svg fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 16 16" aria-hidden="true">
-      <path d="m3 8.5 3.3 3.3L13 4.7" />
-    </svg>
   );
 }
