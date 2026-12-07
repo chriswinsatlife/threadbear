@@ -20,6 +20,7 @@ struct ThreadbearApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .hotReloadable()
                 .environment(model)
                 .environment(quick)
                 // Every link in the app: a web page opens, another app's

@@ -63,6 +63,10 @@ directly, so it works with the Mac asleep: whatever you send waits in
   uploading to App Store Connect still needs him to ask.
 - `scripts/make-icon.swift`: the icon, from the same mascot as the Mac's.
 
+## Hot Reload
+
+The opt-in simulator development mode is documented in [HotReload/README.md](HotReload/README.md). Native runtime verification is pending.
+
 ## The demo
 
 "Look around with sample threads", at the bottom of the pair screen, runs
