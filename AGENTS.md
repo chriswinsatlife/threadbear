@@ -62,38 +62,7 @@ Before changing source, integrating changes, or running a development runner, re
 
 ## Changing behaviour
 
-- Test first for anything non-trivial.
-- The protocol is the contract: change its file in docs/protocol/ first, then both sides, and keep
-  both sides tolerant of unknown fields and event types.
-- Changing a threadbear tool's arguments: keep taking the old ones. A resumed session
-  keeps the definition it first loaded and goes on calling the old form
-  (docs/protocol/needs-you.md, "One reply").
-- What every agent is handed (the threadbear tools, the standing instructions) has a byte
-  budget, `runner/context-budget.json` (`context-budget.test.ts`). Before accepting
-  growth, see if it can be shorter or go behind something agents look up.
-- A thread is reached four ways: on this runner, another runner's through Convex
-  (`runner/src/relay.ts`), the iPhone and the website (`convex/phone.ts`), and features
-  have gone missing on all but the first. A new thread request needs a row in
-  `runner/src/parity.ts`, a new kind of thing the desktop draws one in
-  `runner/src/draw-parity.ts`; a change to what a thread shows (a card's field, a message, the
-  done card) needs a scenario in `runner/test/unit/scenarios.test.ts`.
-- A change to what the desktop app does gets a spec in `features/`; one to how the
-  transcript folds keeps both golden test sets happy (`desktop/core/tests/golden`).
-- Keep true: `docs/guide.md` (what a user sees or does); `docs/on-your-mac.md` (files
-  outside the repo, timers, what it reads, network calls: a stranger's agent checks the
-  code against it); `docs/forking.md` (where features live, anything of Mike's in the
-  code; what only his setup needs goes in his runner.json). Patches here show in every
-  fork: a chip for Mike's accounts needs a `when` only his Mac passes.
-- Rust in `desktop/`: `cd desktop && cargo fmt --all` before committing (light, fine
-  here). Clippy runs with `-D warnings`; an exception is `#[expect(clippy::x, reason =
-  "...")]`, never a bare `allow` (desktop/README.md, "Lints").
-- A branch from before a format commit (`.git-blame-ignore-revs`) lands across it by
-  itself; on a real conflict, `scripts/replay-over-format.sh`.
-- TypeScript: a promise is awaited, ends in `.catch`, or is marked `void` only when its
-  failure truly doesn't matter. Don't hand-edit `eslint-suppressions.json`: `npx eslint
-  <files> --suppress-rule <rule>` adds, `--prune-suppressions` removes.
-- When Mike asks for a button or panel for a project, write a `.threadbear/patches/*.ts`
-  patch (docs/protocol/patches.md, "Patches") with Edit or Write, not the shell, so it's trusted.
+Before changing source behavior, protocol contracts, documentation, or language conventions, read [Changing Behaviour](docs/agent_operating_reference.md#changing-behaviour).
 
 ## The GPUI port
 
